@@ -13,7 +13,57 @@ export default createRouter()
   .use(controller.logRequest)
   .use(cacheControl.swrMaxAge(10))
   .get(getValidationHandler, getHandler)
+  .post(postValidationHandler, postHandler)
   .handler(controller.handlerOptions);
+
+function postValidationHandler(request, response, next) {
+  const cleanValues = validator(request.body, {
+    title: 'required',
+    body: 'required',
+  });
+
+  request.body = cleanValues;
+
+  if (cleanValues.title.length < 3) {
+    return response.status(400).json({
+      message: 'O título deve ter no mínimo 3 caracteres.',
+    });
+  }
+
+  if (cleanValues.title.length > 80) {
+    return response.status(400).json({
+      message: 'O título deve ter no máximo 80 caracteres.',
+    });
+  }
+
+  if (!request.body.body || request.body.body.trim().length < 1) {
+    return response.status(400).json({
+      error: 'O body deve ter pelo menos 1 caractere',
+    });
+  }
+
+  return next();
+}
+async function postHandler(request, response) {
+  const { title, body } = request.body;
+  const username = request.query.username;
+
+  const ownerUser = await user.findByUsername(username);
+
+  if (!ownerUser) {
+    return response.status(404).json({ message: 'Usuário não encontrado.' });
+  }
+
+  const newContent = await content.create({
+    owner_id: ownerUser.id,
+    owner_username: ownerUser.username,
+    title,
+    body,
+    status: 'published',
+  });
+
+  return response.status(201).json(newContent);
+}
 
 function getValidationHandler(request, response, next) {
   const cleanValues = validator(request.query, {

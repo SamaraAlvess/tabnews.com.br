@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "module": "NodeNext",
+    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "types": ["vitest/globals"],
     "paths": {
